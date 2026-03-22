@@ -1,0 +1,9 @@
+{
+    "name": "softora-queue-fivem",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Softora Queue FiveM resource",
+    "dependencies": {
+        "socket.io-client": "^4.8.0"
+    }
+}

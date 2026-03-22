@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-outfit);
+
+  --color-chrome-50: #fafafa;
+  --color-chrome-100: #f4f4f5;
+  --color-chrome-200: #e4e4e7;
+  --color-chrome-300: #d4d4d8;
+  --color-chrome-400: #a1a1aa;
+  --color-chrome-500: #71717a;
+  --color-chrome-600: #52525b;
+  --color-chrome-700: #3f3f46;
+  --color-chrome-800: #27272a;
+  --color-chrome-900: #18181b;
+  --color-chrome-950: #0a0404;
+  /* Very dark red-black */
+
+  /* Brand Colors */
+  --color-brand-gold: #dfa62a;
+  --color-brand-gold-light: #f5c862;
+  --color-brand-red: #7b1113;
+  --color-brand-red-dark: #3a0607;
+
+  /* Metallic theme variables tinted with dark Burgundy red */
+  --color-metallic-start: #231212;
+  --color-metallic-end: #140909;
+  --color-metallic-border: #3d1b1c;
+  --color-metallic-border-highlight: #5e2627;
+}
+
+:root {
+  --background: #0a0404;
+  --foreground: #f4f4f5;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer utilities {
+  .bg-metallic {
+    background: linear-gradient(145deg, var(--color-metallic-start) 0%, var(--color-metallic-end) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 4px 10px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--color-metallic-border);
+  }
+
+  .text-glow {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Minimal custom scrollbar for dialogs and overflows ── */
+.dialog-scroll,
+.overflow-y-auto,
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+.dialog-scroll::-webkit-scrollbar,
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dialog-scroll::-webkit-scrollbar-track,
+.overflow-y-auto::-webkit-scrollbar-track,
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dialog-scroll::-webkit-scrollbar-thumb,
+.overflow-y-auto::-webkit-scrollbar-thumb,
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+.dialog-scroll::-webkit-scrollbar-thumb:hover,
+.overflow-y-auto::-webkit-scrollbar-thumb:hover,
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.15);
+}

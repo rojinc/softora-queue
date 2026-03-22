@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "fivem-dev": {
+      "source": "melihbozkurt10/fivem-dev-plugin",
+      "sourceType": "github",
+      "computedHash": "e0766243d313a719c032d579c85394e58599220be82f7f9bcf569a89964b913d"
+    },
+    "shadcn-ui": {
+      "source": "giuseppe-trisciuoglio/developer-kit",
+      "sourceType": "github",
+      "computedHash": "b418209ba816e012ac72e71a8256350a9676d1b31102112e4b174c91026033f8"
+    }
+  }
+}

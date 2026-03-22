@@ -1,0 +1,298 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String?         @unique
+  emailVerified DateTime?
+  image         String?
+  isAdmin       Boolean         @default(false)
+  isModerator   Boolean         @default(false)
+  discordId     String?
+  steamHex      String?         @unique
+  roleSyncAt    DateTime?
+  accounts      Account[]
+  sessions      Session[]
+  queueEntries  QueueEntry[]
+  announcements Announcement[]
+  announcementDismissals AnnouncementDismissal[]
+  bansReceived  Ban[]           @relation("BannedUser")
+  bansIssued    Ban[]           @relation("BanIssuer")
+  bansLifted    Ban[]           @relation("BanLifter")
+  connectionLogs ConnectionLog[]
+  flags         UserFlag[]
+  auditLogs     AuditLog[]
+  ticketsCreated   Ticket[]        @relation("TicketsCreated")
+  ticketsAssigned  Ticket[]        @relation("TicketsAssigned")
+  ticketsClosed    Ticket[]        @relation("TicketsClosed")
+  ticketMessages   TicketMessage[] @relation("TicketMessages")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+ 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+ 
+  @@unique([identifier, token])
+}
+
+model Server {
+  id               String          @id @default(cuid())
+  name             String
+  apiKey           String          @unique @default(cuid())
+  slots            Int             @default(64)
+  allowlistEnabled Boolean         @default(false)
+  allowlistRoleId  String?
+  offerTimeoutSecs Int             @default(60)
+  joinTimeoutSecs  Int             @default(480)
+  rejoinWindowSecs Int             @default(300)
+  status           String          @default("offline") // online, offline, maintenance, restarting
+  lastHeartbeatAt  DateTime?       // last time the FiveM server sent a heartbeat
+  devRoleId        String?
+  queues           Queue[]
+  queueEntries     QueueEntry[]
+  playerSessions   PlayerSession[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Queue {
+  id            String   @id @default(cuid())
+  name          String
+  priority      Int
+  discordRoleId String
+  reservedSlots Int      @default(0)
+  serverId      String
+  server        Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model QueueEntry {
+  id         String    @id @default(cuid())
+  userId     String
+  serverId   String
+  status     String    @default("waiting") // waiting, offered, accepted, connected
+  priority   Int       @default(999)
+  queueName  String    @default("Normal")
+  joinedAt   DateTime  @default(now())
+  offeredAt  DateTime?
+  acceptedAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server     Server    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([userId, serverId])
+}
+
+model PlayerSession {
+  id             String    @id @default(cuid())
+  steamHex       String
+  serverId       String
+  connectedAt    DateTime  @default(now())
+  disconnectedAt DateTime?
+  server         Server    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([steamHex, serverId])
+}
+
+model Announcement {
+  id          String                  @id @default(cuid())
+  title       String
+  message     String                  @db.Text
+  type        String                  @default("info") // info, warning, maintenance, update, critical
+  active      Boolean                 @default(true)
+  expiresAt   DateTime?
+  createdById String
+  createdBy   User                    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  dismissals  AnnouncementDismissal[]
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+}
+
+model AnnouncementDismissal {
+  id             String       @id @default(cuid())
+  userId         String
+  announcementId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, announcementId])
+}
+
+// ─── Ban System ───────────────────────────────────────────
+
+model Ban {
+  id          String    @id @default(cuid())
+  userId      String
+  reason      String?   @db.Text
+  expiresAt   DateTime? // null = permanent
+  issuedById  String
+  active      Boolean   @default(true)
+  liftedAt    DateTime?
+  liftedById  String?
+  user        User      @relation("BannedUser", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy    User      @relation("BanIssuer", fields: [issuedById], references: [id], onDelete: Cascade)
+  liftedBy    User?     @relation("BanLifter", fields: [liftedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([active])
+}
+
+// ─── Connection Logging & Anti-Spoofing ───────────────────
+
+model ConnectionLog {
+  id            String   @id @default(cuid())
+  userId        String
+  ipAddress     String
+  fingerprint   String?  @db.Text  // browser fingerprint hash
+  userAgent     String?  @db.Text
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([ipAddress])
+  @@index([fingerprint(length: 255)])
+}
+
+model UserFlag {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // ban_evasion, duplicate_steam, ip_match, fingerprint_match
+  severity    String   @default("warning") // info, warning, critical
+  message     String   @db.Text
+  metadata    String?  @db.Text // JSON blob with linked user IDs, IPs, etc.
+  resolved    Boolean  @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([type])
+  @@index([resolved])
+}
+
+// ─── Ticket System ────────────────────────────────────────
+
+model SupportType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?  @db.Text
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  tickets     Ticket[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Ticket {
+  id            String          @id @default(cuid())
+  subject       String
+  status        String          @default("open") // open, awaiting_reply, in_progress, resolved, closed
+  priority      String          @default("normal") // low, normal, high, urgent
+  supportTypeId String
+  supportType   SupportType     @relation(fields: [supportTypeId], references: [id], onDelete: Restrict)
+  createdById   String
+  createdBy     User            @relation("TicketsCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedToId  String?
+  assignedTo    User?           @relation("TicketsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages      TicketMessage[]
+  closedAt      DateTime?
+  closedById    String?
+  closedBy      User?           @relation("TicketsClosed", fields: [closedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([supportTypeId])
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String
+  content   String   @db.LongText
+  isAdmin   Boolean  @default(false)
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User     @relation("TicketMessages", fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ticketId])
+  @@index([authorId])
+}
+
+// ─── Audit Logging ───────────────────────────────────────
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  actorId       String?  // the admin who performed the action (null = system)
+  targetId      String?  // the user/entity being acted upon
+  targetType    String?  // "user", "server", "ban", "announcement", "queue", "flag"
+  action        String   // e.g. "ban.issue", "user.delete", "server.create"
+  category      String   // "moderation", "user_management", "server_management", "content", "system"
+  description   String   @db.Text
+  metadata      String?  @db.LongText // JSON blob with full details
+  ipAddress     String?
+  userAgent     String?  @db.Text
+  actor         User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@index([actorId])
+  @@index([targetId])
+  @@index([action])
+  @@index([category])
+  @@index([createdAt])
+}
