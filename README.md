@@ -6,7 +6,7 @@ Softora Queue is a web-based queue and access management system for FiveM server
 
 - Public queue panel: https://queue.softora.com.np/
 - FiveM direct connect: cfx.re/join/48al99
-- Discord (Softora Scripts): https://discord.gg/EAx3dBwZXW
+- Discord(DM): whistlerxp
 - Product preview: https://youtu.be/aRHjZY8QUS8?si=MkQqIif3LkTIlDmO
 
 If you need paid support, customization, or managed hosting, join Discord and open a ticket.
